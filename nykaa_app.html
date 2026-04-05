@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Nykaa AI Prototype</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --nykaa-pink: #FC2779;
+      --nykaa-pink-hover: #E61A68;
+      --nykaa-pink-light: #FBEAF0;
+      --nykaa-pink-lighter: #FFF0F6;
+      --nykaa-dark-red: #993556;
+      --nykaa-alert-red: #FFF5F9;
+      --nykaa-success-green: #E1F5EE;
+      --nykaa-success-dark: #085041;
+      --nykaa-amber-light: #FAEEDA;
+      --bg-white: #FFFFFF;
+      --text-black: #000000;
+      --text-gray: #666666;
+      --text-light-gray: #999999;
+      --border-color: #EAEAEA;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --radius-standard: 12px;
+      --radius-pill: 26px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { font-family: var(--font-sans); background-color: #f0f0f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .app-container { width: 100%; max-width: 390px; height: 100vh; max-height: 844px; background-color: var(--bg-white); position: relative; overflow: hidden; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+    .content-area { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; }
+    .content-area::-webkit-scrollbar { display: none; }
+    .view-enter { animation: slideIn 300ms ease forwards; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+    .serif-heading { font-family: var(--font-serif); font-weight: 600; }
+    button { cursor: pointer; border: none; background: none; font-family: var(--font-sans); transition: transform 150ms ease; }
+    button:active, .tappable:active { transform: scale(0.97); }
+
+    .btn-primary { width: 100%; background-color: var(--nykaa-pink); color: white; height: 48px; border-radius: var(--radius-standard); font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-outline { width: 100%; background-color: transparent; color: var(--text-black); border: 1px solid var(--nykaa-pink); height: 48px; border-radius: var(--radius-standard); font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+    .bottom-nav { height: 64px; border-top: 1px solid var(--border-color); background: white; display: flex; justify-content: space-around; align-items: center; padding-bottom: 8px; z-index: 50; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text-gray); font-size: 10px; cursor: pointer; margin-top:8px;}
+    .nav-item.active { color: var(--nykaa-pink); }
+    .nav-item.active svg { stroke: var(--nykaa-pink); }
+
+    .horizontal-scroll { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 4px; scrollbar-width: none; }
+    .horizontal-scroll::-webkit-scrollbar { display: none; }
+    .pill { padding: 6px 16px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .pill.active { background-color: var(--nykaa-pink); color: white; border: 1px solid var(--nykaa-pink); }
+    .pill.outline { border: 1px solid var(--border-color); color: var(--text-black); background: white; }
+    
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-overlay { position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.6); z-index: 100; animation: fadeBg 300ms ease forwards;}
+    .modal-pane { position: absolute; left:0; right:0; bottom:0; padding-bottom: 30px; background: white; border-radius: 20px 20px 0 0; z-index: 101; animation: slideUp 300ms ease forwards; overflow-y: auto;}
+    .modal-pane.full { height: 95%; }
+    @keyframes fadeBg { from {opacity: 0;} to {opacity: 1;} }
+    
+    .fade-out { animation: fadeOut 250ms ease forwards; }
+    @keyframes fadeOut { from {opacity: 1;} to {opacity: 0;} }
+    .fade-in { animation: fadeIn 250ms ease forwards; }
+    @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+
+    @keyframes scanLine { 0% { top: 0%; } 50% { top: 100%; } 100% { top: 0%; } }
+    .scanner-bar { position: absolute; left: 0; right: 0; height: 3px; background: var(--nykaa-pink); z-index: 20; box-shadow: 0 0 10px var(--nykaa-pink); animation: scanLine 2s ease-in-out infinite; }
+    .scan-layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 3px solid var(--nykaa-pink); z-index: 10; border-radius: 12px; overflow: hidden; pointer-events: none;}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const IconShuffle = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>;
+    const IconHome = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>;
+    const IconBag = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>;
+    const IconSparkle = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>;
+    const IconHanger = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 10L12 15L17 10" /><path d="M12 15V3" /><path d="M3 13V21H21V13" /></svg>;
+    const IconBottle = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>;
+    const IconUser = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
+
+    const APP_ASSETS = {
+      avatars: [
+        './assets/avatar_minimal_1775293030553.png',
+        './assets/avatar_bold_1775293046637.png',
+        './assets/avatar_ethnic_1775293063829.png',
+        './assets/avatar_eclectic_1775293223650.png'
+      ],
+      wardrobe: [
+        {name: "Printed Coord", url: './assets/coord_set_1775292235602.png'},
+        {name: "Ivory Kurta", url: './assets/kurta_set_1775292254087.png'},
+        {name: "Floral Maxi", url: './assets/maxi_dress_1775292273138.png'},
+        {name: "Black Palazzos", url: './assets/black_palazzos_1775292306138.png'},
+        {name: "White T-Shirt", url: './assets/white_tshirt_1775293265625.png'},
+        {name: "Denim Jacket", url: './assets/denim_jacket_1775293242195.png'},
+        {name: "Beige Linen Blazer", url: './assets/beige_blazer_1775321968979.png'}
+      ],
+      beauty: [
+        {
+          id: 'sunscreen', name: "Sun protection SPF 50", brand: 'Minimalist', type: 'AM + PM', expires: '2 months left', status: 'Fine', opened: '20 Feb 2025', qty: '75%', 
+          url: './assets/sunscreen_cream_1775293285447.png', 
+          ingredients: ['Zinc Oxide (Anti-inflammatory UV block)', 'Ceramides (Barrier repair)'], upsell: false 
+        },
+        {
+          id: 'serum', name: "Glow Vitamin C Serum", brand: 'Plum', type: 'AM', expires: '18 days left', status: 'Urgent', opened: '01 Nov 2024', qty: 'Almost done',
+          url: './assets/glow_serum_1775293307304.png',
+          ingredients: ['15% L-Ascorbic Acid (Brightening)', 'Hyaluronic Acid (Hydrating)'], upsell: true, missingItem: 'Sunscreen SPF 50', missingReason: 'Vitamin C makes skin sun-sensitive. You need an SPF daily!', missingUrl: './assets/sunscreen_cream_1775293285447.png'
+        },
+        {
+          id: 'shampoo', name: "Volume Control Shampoo", brand: 'L\'Occitane', type: 'PM', expires: '4 months left', status: 'Fine', opened: '10 Jan 2025', qty: 'Half',
+          url: './assets/premium_shampoo_1775321779560.png',
+          ingredients: ['Amino Acids (Strengthening)', 'Rosemary Extract (Roots circulation)'], upsell: true, missingItem: 'Volume Control Conditioner', missingReason: 'You have shampoo, but no matching conditioner to lock in moisture.', missingUrl: './assets/premium_conditioner_1775321795501.png'
+        }
+      ],
+      backgrounds: {
+        beach: './assets/bg_beach_1775322723552.png',
+        office: './assets/bg_office_1775322740343.png',
+        festive: './assets/bg_festive_1775322759486.png',
+        studio: './assets/bg_studio_1775322778753.png'
+      }
+    };
+
+    // Shared Try-On Component
+    const VirtualTryOnModal = ({ slotIdx, onClose }) => {
+      const [scanning, setScanning] = useState(true);
+      useEffect(() => { setTimeout(() => setScanning(false), 2000); }, []);
+
+      // Mapping Logic
+      const getBg = () => {
+        if (slotIdx === 0) return APP_ASSETS.backgrounds.studio;
+        if (slotIdx === 1) return APP_ASSETS.backgrounds.festive;
+        if (slotIdx === 2) return APP_ASSETS.backgrounds.beach;
+        return APP_ASSETS.backgrounds.office;
+      };
+      
+      const getAvatar = () => {
+        if (slotIdx === 0) return APP_ASSETS.avatars[3];
+        if (slotIdx === 1) return APP_ASSETS.avatars[2];
+        if (slotIdx === 6) return APP_ASSETS.avatars[1];
+        return APP_ASSETS.avatars[0];
+      };
+
+      return (
+        <div className="modal-overlay fade-in" style={{ zIndex: 120, background: 'rgba(0,0,0,0.8)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-white)', borderBottom: '1px solid var(--border-color)' }}>
+            <h3 className="serif-heading" style={{ fontSize: '20px' }}>Virtual Try-On</h3>
+            <button onClick={onClose} style={{ fontSize: '14px', color: 'var(--nykaa-pink)', fontWeight: 600 }}>Close X</button>
+          </div>
+          
+          <div style={{ flex: 1, padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ position: 'relative', width: '280px', height: '420px', borderRadius: '16px', overflow: 'hidden', border: '3px solid white', boxShadow: '0 10px 40px rgba(0,0,0,0.3)' }}>
+              
+              {scanning ? (
+                <div style={{ width: '100%', height: '100%', position: 'relative', background: '#fff' }}>
+                  <img src={APP_ASSETS.wardrobe[slotIdx].url} style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.8 }} />
+                  <div className="scan-layer"><div className="scanner-bar" /></div>
+                  <div style={{ position: 'absolute', bottom: '20px', width: '100%', textAlign: 'center', color: 'var(--nykaa-pink)', fontSize: '14px', fontWeight: 600 }}>✨ Mapping to Avatar...</div>
+                </div>
+              ) : (
+                <div className="fade-in" style={{ width: '100%', height: '100%', position: 'relative', backgroundImage: `url(${getBg()})`, backgroundSize: 'cover', backgroundPosition: 'center' }}>
+                  <img src={getAvatar()} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <div style={{ position: 'absolute', bottom: '16px', right: '16px', background: 'white', padding: '6px 12px', borderRadius: '20px', fontSize: '11px', fontWeight: 600, color: 'var(--nykaa-pink)', boxShadow: '0 4px 10px rgba(0,0,0,0.1)' }}>✔ Perfect Fit</div>
+                </div>
+              )}
+
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+
+    const SignInView = ({ onNavigate }) => (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-white)', padding: '24px 20px' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+          <h1 style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: '32px', color: 'var(--nykaa-pink)', marginBottom: '40px' }}>NYKAA <span style={{ fontWeight: 400 }}>AI</span></h1>
+          <button onClick={() => onNavigate('avatar')} className="btn-outline" style={{ marginBottom: '16px' }}>Continue with Google</button>
+          <button onClick={() => onNavigate('avatar')} className="btn-primary">Continue with Email</button>
+        </div>
+      </div>
+    );
+
+    const AvatarCreationView = ({ onNavigate }) => {
+      const [sel, setSel] = useState(0);
+      return (
+        <div style={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-white)', padding: '24px 20px' }}>
+          <h2 className="serif-heading" style={{ fontSize: '24px', marginBottom: '8px' }}>Create Your Avatar</h2>
+          <p style={{ fontSize: '14px', color: 'var(--text-gray)', marginBottom: '32px' }}>Choose a base model to start styling.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', flex: 1 }}>
+            {APP_ASSETS.avatars.map((a, i) => (
+              <div key={i} onClick={() => setSel(i)} className="tappable" style={{ borderRadius: '12px', border: sel === i ? '2px solid var(--nykaa-pink)' : '1px solid var(--border-color)', overflow: 'hidden', height: '160px' }}>
+                <img src={a} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
+            ))}
+          </div>
+          <button onClick={() => onNavigate('vibe')} className="btn-primary" style={{ marginTop: '24px' }}>Confirm Avatar</button>
+        </div>
+      );
+    }
+
+    const VibeQuizView = ({ onNavigate }) => {
+      const [vibes, setVibes] = useState({ v1: false, v2: false, v3: false });
+      const toggle = (k) => setVibes(v => ({...v, [k]: !v[k]}));
+      return (
+        <div style={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-white)', padding: '24px 20px' }}>
+          <h2 className="serif-heading" style={{ fontSize: '24px', marginBottom: '8px' }}>What's your vibe?</h2>
+          <p style={{ fontSize: '14px', color: 'var(--text-gray)', marginBottom: '32px' }}>Select all that apply.</p>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div onClick={() => toggle('v1')} className="tappable" style={{ padding: '16px', borderRadius: '12px', border: vibes.v1 ? '2px solid var(--nykaa-pink)' : '1px solid var(--border-color)', backgroundColor: vibes.v1 ? 'var(--nykaa-pink-lighter)' : 'white' }}>Minimalist & Clean</div>
+            <div onClick={() => toggle('v2')} className="tappable" style={{ padding: '16px', borderRadius: '12px', border: vibes.v2 ? '2px solid var(--nykaa-pink)' : '1px solid var(--border-color)', backgroundColor: vibes.v2 ? 'var(--nykaa-pink-lighter)' : 'white' }}>Bold & Experimental</div>
+            <div onClick={() => toggle('v3')} className="tappable" style={{ padding: '16px', borderRadius: '12px', border: vibes.v3 ? '2px solid var(--nykaa-pink)' : '1px solid var(--border-color)', backgroundColor: vibes.v3 ? 'var(--nykaa-pink-lighter)' : 'white' }}>Comfort First</div>
+          </div>
+          <button onClick={() => onNavigate('home')} className="btn-primary" style={{ marginTop: '24px' }}>Start Styling &rarr;</button>
+        </div>
+      );
+    }
+
+    const HomeSearchView = ({ onNavigate }) => {
+      const [tryOnSlot, setTryOnSlot] = useState(null);
+      const [isFriendMode, setIsFriendMode] = useState(false);
+
+      return (
+        <div style={{ paddingBottom: '70px', height: '100%', overflowY: 'auto', backgroundColor: 'white' }}>
+          <div style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h1 style={{ fontFamily: 'var(--font-sans)', fontWeight: 800, fontSize: '24px', color: 'var(--nykaa-pink)' }}>NYKAA <span style={{ fontWeight: 400 }}>AI</span></h1>
+          </div>
+          
+          <div style={{ padding: '0 20px 16px', display: 'flex', gap: '8px' }}>
+            <div onClick={() => setIsFriendMode(false)} className={`pill ${!isFriendMode ? 'active' : 'outline'}`} style={{ cursor: 'pointer', padding: '6px 14px' }}>Styling for Me</div>
+            <div onClick={() => setIsFriendMode(true)} className={`pill ${isFriendMode ? 'active' : 'outline'}`} style={{ cursor: 'pointer', padding: '6px 14px' }}>Styling for a Friend</div>
+          </div>
+
+          <div style={{ padding: '0 20px' }}>
+            <div style={{ width: '100%', height: '52px', background: 'var(--nykaa-pink-lighter)', border: '1px solid var(--nykaa-pink)', borderRadius: '26px', display: 'flex', alignItems: 'center', padding: '0 16px', gap: '12px' }}>
+              <img src={APP_ASSETS.avatars[0]} style={{ width: '32px', height: '32px', borderRadius: '50%', border: '2px solid var(--nykaa-pink)', objectFit: 'cover' }} />
+              <div style={{ flex: 1, fontSize: '14px', color: 'var(--text-gray)', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                {isFriendMode ? "Describe your friend's vibe & skin tone..." : "Tell me what you're looking for..."}
+              </div>
+              <IconSparkle />
+            </div>
+          </div>
+          
+          <div style={{ padding: '24px 20px' }}>
+            <h3 style={{ fontSize: '11px', color: 'var(--nykaa-pink)', letterSpacing: '0.08em', marginBottom: '16px', fontWeight: 600 }}>TRENDING FOR YOU</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              {APP_ASSETS.wardrobe.slice(0, 4).map((p, x) => (
+                <div key={x} style={{ borderRadius: '12px', border: '0.5px solid var(--border-color)', display:'flex', flexDirection:'column', overflow: 'hidden' }}>
+                  <img src={p.url} style={{ width: '100%', height: '120px', objectFit: 'cover' }} />
+                  <div style={{ padding: '10px', fontSize: '13px', fontWeight: 500, flex: 1 }}>{p.name}</div>
+                  <button onClick={() => setTryOnSlot(x)} className="tappable" style={{ margin: '0 8px 8px', border: '1px solid var(--nykaa-pink)', color: 'var(--nykaa-pink)', height: '24px', borderRadius: '6px', fontSize: '11px', fontWeight: 600, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '4px' }}><IconSparkle /> Try On</button>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <div style={{ padding: '0 20px 24px' }}>
+            <h3 style={{ fontSize: '11px', color: 'var(--text-black)', letterSpacing: '0.08em', marginBottom: '16px', fontWeight: 600 }}>BECAUSE YOU LIKE MINIMALIST ✨</h3>
+            <div className="horizontal-scroll" style={{ gap: '12px' }}>
+              {APP_ASSETS.wardrobe.slice(4, 7).map((p, x) => (
+                <div key={x} style={{ minWidth: '120px', borderRadius: '8px', border: '0.5px solid var(--border-color)', overflow: 'hidden', paddingBottom: '8px' }}>
+                  <img src={p.url} style={{ width: '100%', height: '100px', objectFit: 'cover', marginBottom: '4px' }} />
+                  <div style={{ fontSize: '11px', fontWeight: 500, padding: '0 8px' }}>{p.name}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {tryOnSlot !== null && <VirtualTryOnModal slotIdx={tryOnSlot} onClose={() => setTryOnSlot(null)} />}
+        </div>
+      );
+    }
+
+    const WardrobeCalendarView = () => {
+      const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+      const [activeDay, setActiveDay] = useState(1);
+      const [animating, setAnimating] = useState(false);
+      const [outfitsSlice, setOutfitsSlice] = useState([0, 1, 2]);
+      const [editSlot, setEditSlot] = useState(null);
+      const [tryOnSlot, setTryOnSlot] = useState(null);
+
+      const changeDay = (idx) => {
+        setAnimating(true);
+        setTimeout(() => { setActiveDay(idx); setOutfitsSlice([(idx)%5, (idx+1)%5, (idx+2)%5]); setAnimating(false); }, 200);
+      };
+
+      const handleShuffle = () => {
+        setAnimating(true);
+        setTimeout(() => { let rand = Math.floor(Math.random() * 4); setOutfitsSlice([rand, (rand+2)%6, (rand+3)%6]); setAnimating(false); }, 250);
+      };
+
+      return (
+        <div style={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-white)' }}>
+          <div style={{ flex: 1, overflowY: 'auto', paddingBottom: '90px' }}>
+            <div style={{ padding: '16px 20px' }}><h2 className="serif-heading" style={{ fontSize: '20px' }}>This Week's Looks</h2></div>
+            
+            <div className="horizontal-scroll" style={{ padding: '0 20px', gap: '16px' }}>
+              {days.map((d, i) => (
+                <div key={i} onClick={() => changeDay(i)} className="tappable" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ fontSize: '10px', color: 'var(--text-gray)' }}>{d}</div>
+                  <div style={{ width: '44px', height: '44px', borderRadius: '50%', backgroundColor: i===activeDay ? 'var(--nykaa-pink)' : 'white', border: i===activeDay ? 'none' : '1px solid var(--nykaa-pink)', color: i===activeDay ? 'white' : 'var(--text-black)', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '14px', fontWeight: 600 }}>{i+12}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ padding: '24px 20px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: '13px', color: 'var(--nykaa-pink)', fontWeight: 500 }}>{days[activeDay]}day &middot; 3 outfit ideas</div>
+              <button onClick={handleShuffle} className="tappable" style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--nykaa-pink)' }}><IconShuffle /> Shuffle Day</button>
+            </div>
+
+            <div className={`horizontal-scroll ${animating ? 'fade-out' : 'fade-in'}`} style={{ padding: '0 20px', gap:'12px', marginBottom: '24px' }}>
+              {outfitsSlice.map((wIdx, i) => {
+                const c = APP_ASSETS.wardrobe[wIdx];
+                return (
+                  <div key={wIdx+"-"+i} style={{ width: '160px', height: '240px', minWidth: '160px', backgroundColor: 'white', border: '0.5px solid var(--border-color)', borderRadius: '12px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    <img src={c.url} style={{ height: '55%', width: '100%', objectFit: 'cover' }} />
+                    <div style={{ height: '45%', padding: '10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '0.5px solid var(--border-color)' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 600 }}>{c.name}</div>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button onClick={() => setEditSlot(wIdx)} className="tappable" style={{ flex: 1, backgroundColor: 'white', color: 'var(--nykaa-pink)', border: '1px solid var(--nykaa-pink)', height: '28px', borderRadius: '6px', fontSize: '11px', fontWeight: 600 }}>Swap</button>
+                        <button onClick={() => setTryOnSlot(wIdx)} className="tappable" style={{ flex: 1.2, backgroundColor: 'var(--nykaa-pink)', color: 'white', border: 'none', height: '28px', borderRadius: '6px', fontSize: '11px', fontWeight: 600 }}>Try On &rarr;</button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div style={{ margin: '0 20px', padding: '16px', background: 'var(--nykaa-pink-lighter)', border: '1px solid var(--nykaa-pink)', borderRadius: '12px' }}>
+              <h4 style={{ fontSize: '11px', color: 'var(--nykaa-pink)', letterSpacing: '0.08em', marginBottom: '8px', fontWeight: 600 }}>COMPLETE THE LOOK</h4>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <img src={APP_ASSETS.wardrobe[6].url} style={{ width: '64px', height: '64px', borderRadius: '8px', objectFit: 'cover' }} />
+                <div style={{ flex: 1 }}>
+                  <p style={{ fontSize: '13px', color: 'var(--nykaa-dark-red)', margin: '0 0 6px', lineHeight: 1.4 }}>This <b>Beige Linen Blazer</b> is the perfect layer for today's outfit — but it's missing in your wardrobe.</p>
+                  <button className="tappable" style={{ fontSize: '12px', fontWeight: 600, color: 'white', backgroundColor: 'var(--nykaa-pink)', padding: '6px 12px', borderRadius: '6px' }}>Shop for &x20b9;1,499</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {editSlot !== null && (
+            <div className="modal-overlay" onClick={() => setEditSlot(null)}>
+              <div className="modal-pane full" onClick={e => e.stopPropagation()}>
+                <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between' }}>
+                  <h3 className="serif-heading" style={{ fontSize: '18px' }}>Swap Items</h3>
+                  <button onClick={() => setEditSlot(null)} style={{ fontSize: '14px', color: 'var(--nykaa-pink)', fontWeight: 500 }}>Done</button>
+                </div>
+                <div style={{ padding: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                  {APP_ASSETS.wardrobe.map((itm, i) => (
+                    <div key={i} onClick={() => setEditSlot(i)} className="tappable" style={{ borderRadius: '8px', overflow: 'hidden', border: editSlot === i ? '2px solid var(--nykaa-pink)' : '1px solid var(--border-color)' }}><img src={itm.url} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover' }} /></div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tryOnSlot !== null && <VirtualTryOnModal slotIdx={tryOnSlot} onClose={() => setTryOnSlot(null)} />}
+        </div>
+      );
+    };
+
+    const CartView = ({ onNavigate }) => (
+      <div style={{ height: '100%', overflowY: 'auto', paddingBottom: '90px', backgroundColor: 'var(--bg-white)' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-color)' }}><h2 className="serif-heading" style={{ fontSize: '20px' }}>My Bag (1 item)</h2></div>
+        <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '12px', border: '0.5px solid var(--border-color)', padding: '12px', display: 'flex', gap: '12px' }}>
+            <img src={APP_ASSETS.wardrobe[1].url} style={{ width: '80px', height: '80px', borderRadius: '8px', objectFit: 'cover' }} />
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div><div style={{ fontSize: '14px', fontWeight: 600 }}>{APP_ASSETS.wardrobe[1].name}</div><div style={{ fontSize: '12px', color: 'var(--text-gray)', marginTop: '2px' }}>Size S</div></div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--nykaa-pink)' }}>&x20b9;1,299</div>
+            </div>
+          </div>
+          
+          <div style={{ backgroundColor: 'var(--nykaa-pink-lighter)', borderLeft: '3px solid var(--nykaa-pink)', borderRadius: '0 8px 8px 0', padding: '12px 14px' }}>
+            <p style={{ fontSize: '12px', color: 'var(--nykaa-dark-red)', lineHeight: 1.6, margin: 0 }}>
+              <b style={{ color: 'var(--nykaa-pink)'}}>&#10024;</b> Style tip: This pairs beautifully with dark palazzo trousers in your wardrobe.
+            </p>
+          </div>
+          
+          <div style={{ marginTop: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '16px', fontWeight: 600 }}>Total</div>
+            <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--nykaa-pink)' }}>&x20b9;1,299</div>
+          </div>
+          <button className="btn-primary" style={{ height: '52px', marginTop: '16px' }}>Proceed to Pay</button>
+        </div>
+
+        <div style={{ padding: '0 20px 24px', borderTop: '4px solid #f0f0f0', paddingTop: '24px' }}>
+          <h3 style={{ fontSize: '11px', color: 'var(--text-black)', letterSpacing: '0.08em', marginBottom: '16px', fontWeight: 600 }}>FREQUENTLY BOUGHT TOGETHER</h3>
+          <div className="horizontal-scroll" style={{ gap: '12px' }}>
+            <div style={{ minWidth: '120px', borderRadius: '8px', border: '0.5px solid var(--border-color)', overflow: 'hidden', paddingBottom: '8px' }}>
+              <img src={APP_ASSETS.wardrobe[2].url} style={{ width: '100%', height: '100px', objectFit: 'cover', marginBottom: '4px' }} />
+              <div style={{ fontSize: '11px', fontWeight: 500, padding: '0 8px', marginBottom: '4px' }}>Floral Maxi</div>
+              <button style={{ margin: '0 8px', width: 'calc(100% - 16px)', height: '24px', borderRadius: '4px', border: '1px solid var(--nykaa-pink)', color: 'var(--nykaa-pink)', fontSize: '11px', fontWeight: 600 }}>+ Add</button>
+            </div>
+            <div style={{ minWidth: '120px', borderRadius: '8px', border: '0.5px solid var(--border-color)', overflow: 'hidden', paddingBottom: '8px' }}>
+              <img src={APP_ASSETS.wardrobe[6].url} style={{ width: '100%', height: '100px', objectFit: 'cover', marginBottom: '4px' }} />
+              <div style={{ fontSize: '11px', fontWeight: 500, padding: '0 8px', marginBottom: '4px' }}>Beige Blazer</div>
+              <button style={{ margin: '0 8px', width: 'calc(100% - 16px)', height: '24px', borderRadius: '4px', border: '1px solid var(--nykaa-pink)', color: 'var(--nykaa-pink)', fontSize: '11px', fontWeight: 600 }}>+ Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+
+    const AILineupRoutineView = ({ onBack }) => (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-white)', padding: '16px 20px' }}>
+        <button onClick={onBack} style={{ alignSelf: 'flex-start', color: 'var(--nykaa-pink)', marginBottom: '16px' }}>&larr; Back to Shelf</button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <h2 className="serif-heading" style={{ fontSize: '20px' }}>Your AI Routine</h2>
+          <img src={APP_ASSETS.avatars[0]} style={{ width: '32px', height: '32px', borderRadius: '50%', border: '2px solid var(--nykaa-pink)', objectFit: 'cover' }} />
+        </div>
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+          <div className="pill active" style={{ flex: 1, textAlign: 'center' }}>AM Routine</div><div className="pill outline" style={{ flex: 1, textAlign: 'center' }}>PM Routine</div>
+        </div>
+        
+        <div style={{ border: '0.5px solid var(--border-color)', borderRadius: '12px', padding: '16px', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', paddingBottom: '16px', borderBottom: '1px solid var(--border-color)' }}>
+            <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--nykaa-pink)', color: 'white', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '12px', fontWeight: 600 }}>1</div>
+            <div style={{ flex: 1 }}><div style={{ fontSize: '13px', fontWeight: 600 }}>Glow Vitamin C Serum</div><div style={{ fontSize: '11px', color: 'var(--text-gray)' }}>Apply to clean skin.</div></div>
+            <img src={APP_ASSETS.beauty[1].url} style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover' }} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ width: '28px', height: '28px', borderRadius: '50%', backgroundColor: 'var(--nykaa-pink)', color: 'white', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '12px', fontWeight: 600 }}>2</div>
+            <div style={{ flex: 1 }}><div style={{ fontSize: '13px', fontWeight: 600 }}>Sun protection SPF 50</div><div style={{ fontSize: '11px', color: 'var(--text-gray)' }}>Essential barrier protection.</div></div>
+            <img src={APP_ASSETS.beauty[0].url} style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover' }} />
+          </div>
+        </div>
+
+        <div style={{ background: 'var(--nykaa-alert-red)', borderLeft: '4px solid var(--nykaa-dark-red)', borderRadius: '0 12px 12px 0', padding: '16px' }}>
+          <h4 style={{ fontSize: '11px', color: 'var(--nykaa-dark-red)', letterSpacing: '0.05em', marginBottom: '8px', fontWeight: 700, textTransform: 'uppercase' }}>Routine Gap Detected</h4>
+          <p style={{ fontSize: '12px', color: 'var(--nykaa-dark-red)', margin: '0 0 10px', lineHeight: 1.4 }}>You are using Vitamin C but lack a targeted AM moisturizer. This reduces effectiveness.</p>
+          <button className="tappable" style={{ fontSize: '12px', fontWeight: 600, color: 'white', backgroundColor: 'var(--nykaa-dark-red)', padding: '8px 12px', borderRadius: '6px' }}>Shop Moisturizers &rarr;</button>
+        </div>
+      </div>
+    );
+
+    const BeautyShelfView = ({ setProdView, onGenerateRoutine }) => (
+      <div style={{ height: '100%', overflowY: 'auto', paddingBottom: '90px', backgroundColor: 'var(--bg-white)', position:'relative' }}>
+        <div style={{ padding: '16px 20px' }}><h2 className="serif-heading" style={{ fontSize: '20px' }}>My Beauty Shelf</h2></div>
+        <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {APP_ASSETS.beauty.map((b, i) => (
+            <div key={i} className="tappable" onClick={() => setProdView(b)} style={{ border: '0.5px solid var(--border-color)', borderRadius: '12px', padding: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <img src={b.url} style={{ width: '52px', height: '52px', borderRadius: '8px', objectFit: 'cover' }} />
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: '13px', fontWeight: 600 }}>{b.name}</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-gray)', marginBottom: '8px' }}>{b.brand}</div>
+                <span className="pill" style={{ padding: '2px 8px', fontSize: '10px', backgroundColor: '#f0f0f0' }}>{b.type}</span>
+                {b.status === 'Urgent' && <span className="pill" style={{ padding: '2px 8px', marginLeft: '4px', fontSize: '10px', backgroundColor: 'var(--nykaa-alert-red)', color: 'var(--nykaa-dark-red)' }}>{b.expires}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ position: 'sticky', bottom: '72px', padding: '16px 20px', background: 'linear-gradient(to top, white 50%, transparent)' }}>
+          <button onClick={onGenerateRoutine} className="btn-primary" style={{ height: '52px', boxShadow: '0 4px 14px rgba(252,39,121,0.3)' }}><IconSparkle /> Generate AI Routine</button>
+        </div>
+      </div>
+    );
+
+    const BeautyDetailView = ({ item, onBack }) => {
+      if (!item) return null;
+      return (
+        <div style={{ height: '100%', backgroundColor: 'var(--bg-white)', overflowY: 'auto', paddingBottom: '40px' }}>
+          <div style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--border-color)', position: 'sticky', top: 0, background: 'white', zIndex: 10 }}>
+            <button onClick={onBack} style={{ color: 'var(--text-black)' }}>&larr; Back</button>
+            <h2 className="serif-heading" style={{ fontSize: '16px', marginLeft: '24px' }}>Shelf Item</h2>
+          </div>
+          <div style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+            <img src={item.url} style={{ width: '140px', height: '140px', borderRadius: '16px', objectFit: 'cover' }} />
+            <div style={{ textAlign: 'center' }}>
+              <h1 style={{ fontSize: '18px', fontWeight: 700 }}>{item.name}</h1>
+              <div style={{ fontSize: '13px', color: 'var(--text-gray)', marginTop: '4px' }}>{item.brand}</div>
+            </div>
+          </div>
+          <div style={{ padding: '0 20px' }}>
+            <div style={{ border: '0.5px solid var(--border-color)', borderRadius: '12px', padding: '16px', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0' }}><span style={{ fontSize: '13px', fontWeight: 500 }}>Quantity</span><span style={{ fontSize: '13px', fontWeight: 600 }}>{item.qty}</span></div>
+            </div>
+            <h3 style={{ fontSize: '14px', fontWeight: 600, marginBottom: '12px' }}>Active Ingredients</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '24px' }}>
+              {item.ingredients.map((ing, k) => {
+                let [chem, benefit] = ing.split(' ('); benefit = benefit.replace(')', '');
+                return (
+                  <div key={k} style={{ padding: '12px', background: '#F9F9F9', borderRadius: '8px', border: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 500 }}>{chem}</span><span style={{ fontSize: '11px', color: 'var(--nykaa-success-dark)', background: 'var(--nykaa-success-green)', padding: '4px 8px', borderRadius: '4px' }}>+{benefit}</span>
+                  </div>
+                )
+              })}
+            </div>
+            {item.upsell && (
+              <div style={{ background: 'var(--nykaa-alert-red)', borderLeft: '4px solid var(--nykaa-dark-red)', borderRadius: '0 8px 8px 0', padding: '16px' }}>
+                <h4 style={{ fontSize: '11px', color: 'var(--nykaa-dark-red)', letterSpacing: '0.05em', marginBottom: '8px', fontWeight: 700, textTransform: 'uppercase' }}>Routine Gap</h4>
+                <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                  <img src={item.missingUrl} style={{ width: '56px', height: '56px', borderRadius: '6px', objectFit: 'cover' }} />
+                  <div>
+                    <p style={{ fontSize: '13px', color: 'var(--nykaa-dark-red)', margin: '0 0 10px', lineHeight: 1.4 }}>{item.missingReason}</p>
+                    <button className="tappable" style={{ fontSize: '12px', fontWeight: 600, color: 'white', backgroundColor: 'var(--nykaa-dark-red)', padding: '8px 12px', borderRadius: '6px' }}>Buy {item.missingItem}</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    const ProfileView = () => {
+      const [saving, setSaving] = useState(false);
+      const hndUpdate = () => { setSaving(true); setTimeout(() => setSaving(false), 1000); };
+      return (
+        <div style={{ height: '100%', overflowY: 'auto', paddingBottom: '90px', backgroundColor: 'var(--bg-white)' }}>
+          <div style={{ padding: '16px 20px' }}><h2 className="serif-heading" style={{ fontSize: '20px' }}>My AI Profile</h2></div>
+          <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', backgroundColor: '#f9f9f9', borderBottom: '1px solid var(--border-color)' }}>
+            <div style={{ width: '120px', height: '120px', borderRadius: '50%', border: '3px solid var(--nykaa-pink)', overflow: 'hidden', marginBottom: '16px' }}>
+              <img src={APP_ASSETS.avatars[0]} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            </div>
+            <button className="btn-outline" style={{ height: '36px', width: 'auto', padding: '0 16px', fontSize: '13px' }}><IconShuffle /> Regenerate Avatar</button>
+          </div>
+          <div style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {saving && <div style={{ color: 'var(--nykaa-pink)', fontSize: '12px', fontWeight: 600, textAlign: 'center', animation: 'fadeIn 300ms ease' }}>✨ AI Recalibrating Stylist...</div>}
+            <div><label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-gray)', marginBottom: '8px', display: 'block' }}>Height</label>
+              <select onChange={hndUpdate} style={{ width: '100%', height: '48px', borderRadius: '8px', border: '1px solid var(--border-color)', padding: '0 12px', fontSize: '14px', backgroundColor: 'white', color: 'var(--text-black)' }}>
+                <option>5'6"</option><option>5'5"</option><option>5'7"</option>
+              </select>
+            </div>
+            <div><label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-gray)', marginBottom: '8px', display: 'block' }}>Standard Size</label>
+              <select onChange={hndUpdate} style={{ width: '100%', height: '48px', borderRadius: '8px', border: '1px solid var(--border-color)', padding: '0 12px', fontSize: '14px', backgroundColor: 'white', color: 'var(--text-black)' }}>
+                <option>Medium / UK 10</option><option>Small / UK 8</option><option>Large / UK 12</option>
+              </select>
+            </div>
+            <div><label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-gray)', marginBottom: '8px', display: 'block' }}>Skin Tone & Type</label>
+              <select onChange={hndUpdate} style={{ width: '100%', height: '48px', borderRadius: '8px', border: '1px solid var(--border-color)', padding: '0 12px', fontSize: '14px', backgroundColor: 'white', color: 'var(--text-black)' }}>
+                <option>Warm Olive / Sensitive</option><option>Fair / Combination</option><option>Deep / Dry</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const App = () => {
+      const [phase, setPhase] = useState('signin');
+      const [prodView, setProdView] = useState(null);
+      const [routineMode, setRoutineMode] = useState(false);
+
+      const renderView = () => {
+        if (routineMode) return <AILineupRoutineView onBack={() => setRoutineMode(false)} />;
+        if (prodView) return <BeautyDetailView item={prodView} onBack={() => setProdView(null)} />;
+        switch (phase) {
+          case 'signin': return <SignInView onNavigate={setPhase} />;
+          case 'avatar': return <AvatarCreationView onNavigate={setPhase} />;
+          case 'vibe': return <VibeQuizView onNavigate={setPhase} />;
+          case 'home': return <HomeSearchView onNavigate={setPhase} />;
+          case 'wardrobe-calendar': return <WardrobeCalendarView />;
+          case 'cart': return <CartView onNavigate={setPhase} />;
+          case 'beauty-shelf': return <BeautyShelfView setProdView={setProdView} onGenerateRoutine={() => setRoutineMode(true)} />;
+          case 'profile': return <ProfileView />;
+          default: return <HomeSearchView onNavigate={setPhase} />;
+        }
+      };
+
+      const showNav = !prodView && !routineMode && ['home', 'wardrobe-calendar', 'cart', 'beauty-shelf', 'profile'].includes(phase);
+
+      return (
+        <div className="app-container">
+          <main className="content-area view-enter" key={routineMode ? 'routine' : (prodView ? 'detail' : phase)}>{renderView()}</main>
+          {showNav && (
+            <nav className="bottom-nav">
+              <div className={`nav-item ${phase === 'home' ? 'active' : ''}`} onClick={() => setPhase('home')}><IconHome /><span>Home</span></div>
+              <div className={`nav-item ${phase === 'wardrobe-calendar' ? 'active' : ''}`} onClick={() => setPhase('wardrobe-calendar')}><IconHanger /><span>Wardrobe</span></div>
+              <div className={`nav-item ${phase === 'beauty-shelf' ? 'active' : ''}`} onClick={() => setPhase('beauty-shelf')}><IconBottle /><span>Shelf</span></div>
+              <div className={`nav-item ${phase === 'cart' ? 'active' : ''}`} onClick={() => setPhase('cart')}><IconBag /><span>Cart</span></div>
+              <div className={`nav-item ${phase === 'profile' ? 'active' : ''}`} onClick={() => setPhase('profile')}><IconUser /><span>Profile</span></div>
+            </nav>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Phantom Stylist UI Upgrade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0"/>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/feather-icons"></script>
+  
+  <style>
+    :root {
+      --primary: #FC2779;
+      --bg-dark: #0A0A0A;
+      --bg-light: #FAFAFA;
+      --text-main: #111111;
+      --text-muted: #888888;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body, html { height: 100%; background-color: #ECECEC; display: flex; align-items: center; justify-content: center; }
+    
+    #device-wrapper {
+      width: 100%; max-width: 400px; height: 100vh; max-height: 850px;
+      background: #fff; position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.15);
+    }
+    
+    @media (min-height: 850px) {
+      #device-wrapper { border-radius: 40px; border: 12px solid #111; height: 90vh; }
+    }
+
+    #root { height: 100%; }
+
+    /* Animations */
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pulseRing { 0% { transform: scale(0.9); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+
+    .anim-slide { animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .anim-fade { animation: fade 0.4s ease-out forwards; }
+    .anim-pulse { animation: pulseRing 2s infinite cubic-bezier(0.2, 0.6, 0.3, 1); }
+
+    .serif-title { font-family: 'Playfair Display', serif; font-size: 28px; color: var(--text-main); margin-bottom: 8px; line-height: 1.2; }
+    
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none; padding: 18px; border-radius: 16px;
+      font-family: 'Inter', sans-serif; font-weight: 600; font-size: 16px; width: 100%; cursor: pointer; 
+      transition: 0.2s; box-shadow: 0 8px 24px rgba(252,39,121,0.3); outline: none;
+    }
+    .btn-primary:active { transform: scale(0.97); }
+
+    .view-container { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background: #fff; padding: 32px 24px; }
+    
+    /* Bottom Navigation */
+    .bottom-nav {
+      height: 70px; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px);
+      border-top: 1px solid #eee; display: flex; justify-content: space-around; align-items: center;
+      padding-bottom: env(safe-area-inset-bottom); z-index: 100;
+    }
+    .nav-item { display: flex; flex-direction: column; align-items: center; color: #BBB; font-size: 11px; font-weight: 500; cursor: pointer; gap: 6px; transition: 0.2s; }
+    .nav-item.active { color: var(--primary); transform: translateY(-2px); }
+  </style>
+</head>
+<body>
+  <div id="device-wrapper">
+    <div id="root"></div>
+  </div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const Icon = ({ name, size = 24, color = "currentColor" }) => {
+      const svg = feather.icons[name] ? feather.icons[name].toSvg({ width: size, height: size, color }) : '';
+      return <i dangerouslySetInnerHTML={{ __html: svg }} style={{ display: 'inline-flex' }} />;
+    };
+
+    const SignInView = ({ onNavigate }) => {
+      const [scanning, setScanning] = useState(false);
+      return (
+        <div className="view-container anim-fade" style={{ background: 'var(--bg-dark)', color: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
+            <h1 className="serif-title" style={{ color: 'var(--primary)', fontSize: '36px' }}>Phantom Luxe</h1>
+            <p style={{ color: '#888', marginBottom: '60px', fontWeight: 500 }}>Unlock your AI Stylist</p>
+            
+            <div style={{ position: 'relative', width: '140px', height: '140px', marginBottom: '60px' }} onClick={() => { setScanning(true); setTimeout(() => onNavigate('avatar'), 1500); }}>
+              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: '1px solid var(--primary)', opacity: 0.3 }} />
+              {scanning && <div className="anim-pulse" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'rgba(252,39,121,0.2)', border: '1px solid var(--primary)' }} />}
+              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                 <Icon name="target" size={56} color={scanning ? 'var(--primary)' : "#fff"} />
+              </div>
+            </div>
+            <button className="btn-primary" onClick={() => { setScanning(true); setTimeout(() => onNavigate('avatar'), 1500); }} style={{ background: 'transparent', border: '1px solid var(--primary)', color: 'var(--primary)', boxShadow: 'none' }}>
+              Verify Identity
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    const AvatarCreationView = ({ onNavigate }) => {
+      const [desc, setDesc] = useState('');
+      const [gen, setGen] = useState(false);
+      
+      useEffect(() => {
+        if (desc.length > 2) { setGen(true); const t = setTimeout(() => setGen(false), 1000); return () => clearTimeout(t); }
+      }, [desc]);
+
+      return (
+        <div className="view-container anim-slide" style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '100%', textAlign: 'center', marginBottom: '40px' }}>
+            <h2 className="serif-title">Create Avatar</h2>
+            <p style={{ color: 'var(--primary)', fontWeight: 500 }}>Shape your digital reflection</p>
+          </div>
+          
+          <div style={{ position: 'relative', width: '220px', height: '220px', marginBottom: '40px' }}>
+            <div style={{ width: '100%', height: '100%', borderRadius: '50%', border: '2px dashed #E2E8F0', overflow: 'hidden', padding: '8px' }}>
+              <div style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', position: 'relative', background: 'var(--bg-light)' }}>
+                <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&h=400&fit=crop" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: gen ? 0.4 : 1, transition: '0.4s' }} />
+                {gen && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                   <Icon name="loader" className="anim-pulse" color="var(--primary)" />
+                </div>}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ width: '100%', background: 'var(--bg-light)', borderRadius: '16px', padding: '8px', border: '1px solid #E2E8F0', marginBottom: '24px' }}>
+            <input style={{ width: '100%', padding: '16px', background: 'transparent', border: 'none', outline: 'none', fontSize: '15px' }} placeholder="e.g., wheatish skin, petite build..." value={desc} onChange={e => setDesc(e.target.value)} />
+          </div>
+
+          <button className="btn-primary" onClick={() => onNavigate('vibe')} style={{ marginTop: 'auto' }}>Generate Look →</button>
+        </div>
+      );
+    };
+
+    const VibeQuizView = ({ onNavigate }) => {
+      const vibes = ['Minimal', 'Luxe', 'Boho', 'Edgy'];
+      const [sel, setSel] = useState('Minimal');
+      return (
+        <div className="view-container anim-slide" style={{ justifyContent: 'center' }}>
+          <div style={{ marginBottom: '40px', textAlign: 'center' }}>
+            <h2 className="serif-title">Curate Your Vibe</h2>
+            <p style={{ color: 'var(--text-muted)' }}>Select your core aesthetic</p>
+          </div>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: 'auto' }}>
+            {vibes.map(v => (
+              <div key={v} onClick={() => setSel(v)} style={{
+                padding: '32px 16px', textAlign: 'center', borderRadius: '24px', cursor: 'pointer',
+                border: sel === v ? '2px solid var(--primary)' : '1px solid #eee',
+                background: sel === v ? 'var(--bg-light)' : '#fff',
+                transform: sel === v ? 'scale(1.02)' : 'none', transition: 'all 0.2s'
+              }}>
+                <h3 style={{ fontSize: '16px', fontWeight: 600, color: sel === v ? 'var(--primary)' : 'var(--text-main)' }}>{v}</h3>
+              </div>
+            ))}
+          </div>
+          
+          <button className="btn-primary" onClick={() => onNavigate('home')} style={{ marginTop: '40px' }}>Enter Terminal</button>
+        </div>
+      );
+    };
+
+    const HomeSearchView = ({ onNavigate }) => {
+      const [query, setQuery] = useState('');
+      const [mode, setMode] = useState('mine');
+      return (
+        <div className="view-container anim-fade" style={{ background: 'var(--bg-dark)', color: '#fff' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '40px' }}>
+            <span style={{ fontFamily: 'Playfair Display', color: 'var(--primary)', fontSize: '24px', fontStyle: 'italic' }}>Phantom Engine</span>
+            <div style={{ display: 'flex', background: '#222', borderRadius: '30px', padding: '4px' }}>
+              <div onClick={() => setMode('mine')} style={{ padding: '8px 16px', fontSize: '12px', fontWeight: 600, borderRadius: '20px', background: mode === 'mine' ? 'var(--primary)' : 'transparent', cursor: 'pointer', transition: '0.2s' }}>Persona</div>
+              <div onClick={() => setMode('ghost')} style={{ padding: '8px 16px', fontSize: '12px', fontWeight: 600, borderRadius: '20px', background: mode === 'ghost' ? '#fff' : 'transparent', color: mode === 'ghost' ? '#000' : '#fff', cursor: 'pointer', transition: '0.2s' }}>Silence</div>
+            </div>
+          </div>
+          
+          <p style={{ color: '#00FF41', fontFamily: 'monospace', marginBottom: '24px', fontSize: '14px', opacity: 0.8 }}>
+            {mode === 'mine' ? '> aligning matrix to curated persona...' : '> stealth mode armed, untracked search...'}
+          </p>
+
+          <div style={{ background: '#1A1A1A', border: '1px solid #333', borderRadius: '20px', display: 'flex', alignItems: 'center', padding: '16px 20px', marginBottom: '40px' }}>
+            <Icon name="search" color="#666" />
+            <input 
+              style={{ background: 'transparent', border: 'none', color: '#fff', marginLeft: '16px', width: '100%', outline: 'none', fontSize: '16px', fontFamily: 'Inter' }} 
+              placeholder="Query fashion parameters..."
+              value={query} onChange={e => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && onNavigate('wardrobe')}
+            />
+          </div>
+
+          <h3 style={{ fontSize: '14px', color: '#666', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '16px' }}>Terminal Suggestions</h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+             {['Urban Chic Layering', 'Monochrome Contrast', 'Resort Wear Profiles'].map(t =>(
+                <div key={t} onClick={() => setQuery(t)} style={{ padding: '12px 20px', background: '#222', borderRadius: '30px', fontSize: '14px', cursor: 'pointer', border: '1px solid #333' }}>{t}</div>
+             ))}
+          </div>
+        </div>
+      );
+    };
+
+    const WardrobeCalendarView = ({ onNavigate }) => {
+      const [selectedDay, setSelectedDay] = useState(0);
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+      const outfitImg = "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=500&h=600&fit=crop";
+
+      return (
+        <div className="view-container anim-fade" style={{ padding: 0, background: 'var(--bg-light)' }}>
+          <div style={{ background: '#fff', padding: '32px 24px 20px', borderBottom: '1px solid #eee' }}>
+             <h2 className="serif-title" style={{ marginBottom: '20px' }}>Wardrobe Matrix</h2>
+             <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '10px' }}>
+               {days.map((day, idx) => (
+                 <div key={day} onClick={() => setSelectedDay(idx)} style={{
+                   minWidth: '64px', padding: '14px 0', textAlign: 'center', borderRadius: '16px',
+                   background: selectedDay === idx ? 'var(--text-main)' : 'var(--bg-light)',
+                   color: selectedDay === idx ? '#fff' : 'var(--text-muted)',
+                   cursor: 'pointer', transition: '0.2s', fontWeight: 600
+                 }}>
+                   <div style={{ fontSize: '13px' }}>{day}</div>
+                 </div>
+               ))}
+             </div>
+          </div>
+
+          <div className="anim-slide" key={selectedDay} style={{ margin: '24px', background: '#fff', borderRadius: '24px', overflow: 'hidden', boxShadow: '0 12px 32px rgba(0,0,0,0.06)' }}>
+            <div style={{ position: 'relative' }}>
+              <img src={outfitImg} style={{ width: '100%', height: '340px', objectFit: 'cover' }} />
+              <div style={{ position: 'absolute', top: 16, left: 16, background: 'rgba(255,255,255,0.9)', padding: '6px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, color: 'var(--primary)' }}>
+                 98% Match
+              </div>
+            </div>
+            <div style={{ padding: '24px' }}>
+              <h3 style={{ fontSize: '20px', marginBottom: '8px' }}>Executive Silhouette</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '15px', marginBottom: '24px', lineHeight: 1.5 }}>
+                 Perfectly calibrated for your undertone and Tuesday's urban climate index.
+              </p>
+              <button className="btn-primary" onClick={() => onNavigate('checkout')}>Add Bundle • ₹3,499</button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const BeautyShelfView = ({ onNavigate }) => {
+      const routines = ['Morning AM', 'Evening PM'];
+      const [routine, setRoutine] = useState(0);
+
+      const products = [
+        { name: 'Snail Mucin Essence', status: 'Almost Empty', flag: 'critical' },
+        { name: 'Vitamin C Serum', status: 'Active', flag: 'ok' },
+        { name: 'Sun Defense SPF 50', status: 'Expires in 4 days', flag: 'warning' }
+      ];
+
+      return (
+        <div className="view-container anim-fade" style={{ background: 'var(--bg-light)' }}>
+          <h2 className="serif-title" style={{ marginBottom: '24px' }}>Skincare Index</h2>
+          
+          <div style={{ display: 'flex', background: '#E2E8F0', borderRadius: '30px', padding: '6px', marginBottom: '32px' }}>
+            {routines.map((rt, i) => (
+              <div key={rt} onClick={() => setRoutine(i)} style={{ flex: 1, textAlign: 'center', padding: '12px', borderRadius: '24px', background: routine === i ? '#fff' : 'transparent', fontWeight: routine === i ? '600' : '500', color: routine === i ? 'var(--text-main)' : 'var(--text-muted)', cursor: 'pointer', boxShadow: routine === i ? '0 4px 12px rgba(0,0,0,0.05)' : 'none', transition: '0.2s' }}>
+                {rt}
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {products.map((p, i) => (
+              <div key={i} onClick={() => onNavigate('checkout')} className="anim-slide" style={{ animationDelay: `${i*0.1}s`, background: '#fff', padding: '20px', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxShadow: '0 4px 16px rgba(0,0,0,0.03)', cursor: 'pointer' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                   <div style={{ width: '48px', height: '48px', background: 'var(--bg-light)', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                     <Icon name="droplet" color="var(--primary)" size={20} />
+                   </div>
+                   <div>
+                     <strong style={{ display: 'block', fontSize: '15px', marginBottom: '4px' }}>{p.name}</strong>
+                     <span style={{ fontSize: '13px', fontWeight: 500, color: p.flag === 'critical' ? '#E11D48' : p.flag === 'warning' ? '#D97706' : '#059669' }}>{p.status}</span>
+                   </div>
+                </div>
+                {p.flag !== 'ok' && <div style={{ background: 'var(--text-main)', color: '#fff', padding: '8px 16px', borderRadius: '30px', fontSize: '12px', fontWeight: 600 }}>Refill</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    const CheckoutView = ({ onNavigate }) => {
+      return (
+        <div className="view-container anim-fade" style={{ background: 'var(--bg-dark)', color: '#fff' }}>
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: '40px', cursor: 'pointer' }} onClick={() => onNavigate('wardrobe')}>
+            <Icon name="arrow-left" color="#fff" />
+            <span style={{ marginLeft: '16px', fontFamily: 'Playfair Display', fontSize: '24px' }}>Secure Checkout</span>
+          </div>
+
+          <div style={{ background: '#111', padding: '24px', borderRadius: '24px', border: '1px solid #222', marginBottom: 'auto' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
+              <div style={{ background: 'rgba(0,255,65,0.1)', padding: '12px', borderRadius: '16px' }}>
+                <Icon name="shield" color="#00FF41" size={28} />
+              </div>
+              <div>
+                <strong style={{ color: '#00FF41', fontSize: '18px', display: 'block', marginBottom: '12px' }}>Phantom Verification</strong>
+                <p style={{ color: '#999', fontSize: '14px', lineHeight: '1.6' }}>This purchase perfectly aligns with your newly defined "Minimal" persona. The bio-ingredients are safe for your skin type and the fit matches your sizing profile flawlessly.</p>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '24px', padding: '0 8px' }}>
+            <span style={{ color: '#888', fontSize: '16px' }}>Total amount</span>
+            <strong style={{ fontSize: '32px', fontFamily: 'Playfair Display' }}>₹3,499</strong>
+          </div>
+
+          <button className="btn-primary" onClick={() => { alert('Demonstration complete! Returning to Home.'); onNavigate('home'); }}>
+            Secure Swipe
+          </button>
+        </div>
+      );
+    };
+
+    const App = () => {
+      const [phase, setPhase] = useState('signin');
+      const showNav = ['home', 'wardrobe', 'beauty', 'checkout'].includes(phase);
+
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
+          
+          {phase === 'signin' && <SignInView onNavigate={setPhase} />}
+          {phase === 'avatar' && <AvatarCreationView onNavigate={setPhase} />}
+          {phase === 'vibe' && <VibeQuizView onNavigate={setPhase} />}
+          {phase === 'home' && <HomeSearchView onNavigate={setPhase} />}
+          {phase === 'wardrobe' && <WardrobeCalendarView onNavigate={setPhase} />}
+          {phase === 'beauty' && <BeautyShelfView onNavigate={setPhase} />}
+          {phase === 'checkout' && <CheckoutView onNavigate={setPhase} />}
+
+          {showNav && (
+            <div className="bottom-nav">
+              <div className={`nav-item ${phase === 'home' ? 'active' : ''}`} onClick={() => setPhase('home')}>
+                <Icon name="search" size={22} /> <span>Search</span>
+              </div>
+              <div className={`nav-item ${(phase === 'wardrobe' || phase === 'checkout') ? 'active' : ''}`} onClick={() => setPhase('wardrobe')}>
+                <Icon name="calendar" size={22} /> <span>Wardrobe</span>
+              </div>
+              <div className={`nav-item ${phase === 'beauty' ? 'active' : ''}`} onClick={() => setPhase('beauty')}>
+                <Icon name="package" size={22} /> <span>Shelf</span>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
